@@ -2,7 +2,8 @@
 import { store, normTag } from './store.js';
 import { h, DAYS, MONTHS_SHORT, pad, parseISO, iso, todayISO } from './ui.js';
 
-const fmtH = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toString().replace('.', ',');
+/** Hours as clock time: 7.5 → "7h30", 7 → "7h", 0.5 → "0h30". */
+const fmtH = (x) => { const m = Math.round((x || 0) * 60); const r = m % 60; return `${Math.floor(m / 60)}h${r ? String(r).padStart(2, '0') : ''}`; };
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
 /** Categories keyed by normalized label so different years can be pooled. */
@@ -85,10 +86,10 @@ function catBars(A) {
   const max = Math.max(...rows.map((c) => A.byCat[c.key]), 1);
   return h('div', { class: 'catbars' }, ...rows.map((c) => {
     const v = A.byCat[c.key];
-    return h('div', { class: 'cb-row', 'data-tip': `${c.label} : ${v} h au total, ${fmtH(v / A.filledDays)} h par jour, ${pct(v, A.hours)} % du temps renseigné` },
+    return h('div', { class: 'cb-row', 'data-tip': `${c.label} : ${v} h au total, ${fmtH(v / A.filledDays)} par jour, ${pct(v, A.hours)} % du temps renseigné` },
       h('span', { class: 'cb-l' }, h('i', { style: { background: c.color } }), c.label),
       h('span', { class: 'cb-bar' }, h('b', { style: { width: `${(v / max) * 100}%`, background: c.color } })),
-      h('span', { class: 'cb-n' }, `${fmtH(v / A.filledDays)} h/j`),
+      h('span', { class: 'cb-n' }, `${fmtH(v / A.filledDays)}/j`),
       h('span', { class: 'cb-t' }, `${v} h`));
   }));
 }
@@ -116,7 +117,7 @@ function monthly(A) {
     const [y, mo] = mk.split('-');
     return h('div', { class: 'col' },
       h('div', { class: 'stack', style: { '--f': Math.min(1, total / m.days / 24) } },
-        ...stackCol(m.cat, total, A.cindex, (c, v) => `${MONTHS_SHORT[+mo - 1]} ${y} : ${c.label}, ${fmtH(v / m.days)} h par jour`)),
+        ...stackCol(m.cat, total, A.cindex, (c, v) => `${MONTHS_SHORT[+mo - 1]} ${y} : ${c.label}, ${fmtH(v / m.days)} par jour`)),
       h('span', { class: 'ax' }, multi ? `${MONTHS_SHORT[+mo - 1]} ${y.slice(2)}` : MONTHS_SHORT[+mo - 1]));
   }));
 }
@@ -171,7 +172,7 @@ function weekday(A) {
   const draw = () => {
     const vals = order.map((d) => (A.byWeekday[d].days ? (A.byWeekday[d].cat[sel.key] || 0) / A.byWeekday[d].days : 0));
     const max = Math.max(...vals, 0.1);
-    chart.replaceChildren(...order.map((d, i) => h('div', { class: 'wd-col', 'data-tip': `${DAYS[d]} : ${fmtH(vals[i])} h de ${sel.label.toLowerCase()} en moyenne` },
+    chart.replaceChildren(...order.map((d, i) => h('div', { class: 'wd-col', 'data-tip': `${DAYS[d]} : ${fmtH(vals[i])} de ${sel.label.toLowerCase()} en moyenne` },
       h('span', { class: 'wd-v' }, fmtH(vals[i])),
       h('div', { class: 'wd-bar' }, h('b', { style: { height: `${(vals[i] / max) * 100}%`, background: sel.color } })),
       h('span', { class: 'ax' }, DAYS[d].slice(0, 3)))));
@@ -248,7 +249,7 @@ export function renderStats(root, { scope }) {
     tile(A.filledDays, 'jours renseignés'),
     tile(A.off, 'jours off'),
     tile(`${pct(A.bf, A.days)} %`, 'avec petit-déjeuner'),
-    sleepKey && A.byCat[sleepKey] ? tile(`${fmtH(A.byCat[sleepKey] / A.filledDays)} h`, 'de sommeil par nuit') : null,
+    sleepKey && A.byCat[sleepKey] ? tile(fmtH(A.byCat[sleepKey] / A.filledDays), 'de sommeil par nuit') : null,
     A.weights.length ? tile(`${String(A.weights[A.weights.length - 1].v).replace('.', ',')} kg`, 'dernière pesée') : null);
 
   const section = (title, body, note) => h('section', { class: 'stat-block' }, h('h2', {}, title), note ? h('p', { class: 'note' }, note) : null, body);
@@ -297,9 +298,9 @@ function work(A) {
   return h('div', {},
     h('div', { class: 'tiles' },
       tile(`${total.toLocaleString('fr-FR')} h`, 'de travail au total'),
-      tile(`${fmtH(A.filledDays ? total / A.filledDays : 0)} h`, 'par jour renseigné'),
+      tile(fmtH(A.filledDays ? total / A.filledDays : 0), 'par jour renseigné'),
       tile(worked, 'jours travaillés'),
-      tile(`${fmtH(worked ? onWorked / worked : 0)} h`, 'par jour travaillé')),
+      tile(fmtH(worked ? onWorked / worked : 0), 'par jour travaillé')),
     h('h3', { class: 'sub' }, 'Jours travaillés par lieu'),
     topList(byLoc, 8, ' j'));
 }

@@ -23,7 +23,6 @@ export function dayEditor(date, { onNavigate, compact = false } = {}) {
 
   // ---------- header ----------
   const d = parseISO(date);
-  const isToday = date === todayISO();
   const dateInput = h('input', { type: 'date', class: 'date-picker', value: date, 'aria-label': 'Choisir une date',
     onchange: (e) => e.target.value && onNavigate?.(e.target.value) });
   const head = h('header', { class: `day-head ${compact ? 'compact' : ''}` },
@@ -33,8 +32,7 @@ export function dayEditor(date, { onNavigate, compact = false } = {}) {
       h('span', { class: 'dn' }, d.getDate()),
       h('span', { class: 'mo' }, `${MONTHS[d.getMonth()]} ${d.getFullYear()}`),
       onNavigate ? dateInput : null),
-    onNavigate ? h('button', { class: 'icon-btn nav-day', type: 'button', 'aria-label': 'Jour suivant', onclick: () => onNavigate(addDays(date, 1)), html: CHEV_R }) : null,
-    onNavigate && !isToday ? h('button', { class: 'link-btn back-today', type: 'button', onclick: () => onNavigate(todayISO()) }, 'Revenir à aujourd’hui') : null);
+    onNavigate ? h('button', { class: 'icon-btn nav-day', type: 'button', 'aria-label': 'Jour suivant', onclick: () => onNavigate(addDays(date, 1)), html: CHEV_R }) : null);
 
   // ---------- hours ----------
   const cells = [];

@@ -163,10 +163,13 @@ function yearSection(year) {
 // ---------- tags ----------
 function tagSection() {
   const pools = { loc: 'Lieux', meal: 'Plats', media: 'Livres, films, séries' };
-  let pool = 'loc', q = '';
+  let pool = 'loc', q = '', sort = 'freq';
   const list = h('div', { class: 'tag-admin' });
+  const count = h('p', { class: 'used ta-count' });
   const render = () => {
-    const items = store.tags(pool).filter((t) => !q || t.key.includes(normTag(q))).slice(0, 80);
+    const items = store.tags(pool).filter((t) => !q || t.key.includes(normTag(q)));
+    if (sort === 'az') items.sort((a, b) => a.key.localeCompare(b.key, 'fr'));
+    count.textContent = `${items.length} tag${items.length > 1 ? 's' : ''}`;
     list.replaceChildren(...items.map((t) => {
       const inp = h('input', { type: 'text', value: t.label, 'aria-label': `Renommer ${t.label}` });
       inp.addEventListener('change', async () => {
@@ -185,7 +188,10 @@ function tagSection() {
     h('p', { class: 'note' }, 'Renomme un tag pour corriger une faute ; lui donner le nom d’un tag existant fusionne les deux.'),
     h('div', { class: 'ta-tools' },
       h('div', { class: 'seg' }, ...Object.entries(pools).map(([k, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === pool), onclick: (e) => { pool = k; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget))); render(); } }, l))),
-      h('input', { type: 'search', placeholder: 'Filtrer…', 'aria-label': 'Filtrer les tags', oninput: (e) => { q = e.target.value; render(); } })),
+      h('input', { type: 'search', placeholder: 'Filtrer…', 'aria-label': 'Filtrer les tags', oninput: (e) => { q = e.target.value; render(); } }),
+      h('div', { class: 'ta-sort' }, count,
+        h('div', { class: 'seg' }, ...[['freq', 'Les plus utilisés'], ['az', 'A → Z']].map(([k, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === sort),
+          onclick: (e) => { sort = k; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget))); render(); } }, l))))),
     list);
 }
 
