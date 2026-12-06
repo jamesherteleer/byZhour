@@ -108,19 +108,17 @@ function yearSection(year) {
       h('h3', {}, `Activités heure par heure (${draft.categories.length})`),
       h('p', { class: 'note' }, 'Touche la couleur pour la changer.'),
       h('div', { class: 'cfg-list' }, ...draft.categories.map((c, i) => {
-        const prev = h('span', { class: 'cat-prev', style: { background: c.color, color: inkOn(c.color) } }, c.short || c.label || '…');
         const sw = h('label', { class: 'swatch', style: { background: c.color, color: inkOn(c.color) }, title: 'Changer la couleur' },
           h('input', { type: 'color', value: c.color, 'aria-label': `Couleur de ${c.label}`, oninput: (e) => { c.color = e.target.value; dirty(); repaint(); } }),
           h('span', { html: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>' }));
         const repaint = () => {
-          prev.style.background = c.color; prev.style.color = inkOn(c.color); prev.textContent = c.short || c.label || '…';
           sw.style.background = c.color; sw.style.color = inkOn(c.color);
         };
         return h('div', { class: 'cfg-row cat' },
           sw,
           text(c, 'label', { placeholder: 'Nom complet', 'aria-label': 'Nom', after: repaint }),
           text(c, 'short', { placeholder: 'Court', class: 'short', 'aria-label': 'Nom court', after: repaint }),
-          h('div', { class: 'cat-foot' }, prev,
+          h('div', { class: 'cat-foot' },
             h('span', { class: 'used' }, usage.cat[c.id] ? `${usage.cat[c.id]} h` : ''),
             rowTools(draft.categories, i, usage.cat[c.id], 'h')));
       })),
@@ -136,10 +134,9 @@ function yearSection(year) {
 
       h('h3', {}, 'Types de repas'),
       h('div', { class: 'cfg-list' }, ...draft.mealTypes.map((m, i) => h('div', { class: 'cfg-row meal' },
-        text(m, 'key', { class: 'emoji', maxlength: 3, 'aria-label': 'Lettre' }),
         text(m, 'label', { 'aria-label': 'Type' }),
         rowTools(draft.mealTypes, i, 0, '')))),
-      h('button', { type: 'button', class: 'btn ghost', onclick: () => { draft.mealTypes.push({ key: '?', label: 'Autre' }); dirty(); render(); } }, 'Ajouter un type'),
+      h('button', { type: 'button', class: 'btn ghost', onclick: () => { draft.mealTypes.push({ key: uid('m'), label: 'Autre' }); dirty(); render(); } }, 'Ajouter un type'),
 
       h('h3', {}, 'Champs texte en plus'),
       h('div', { class: 'cfg-list' }, ...draft.extraFields.map((f, i) => h('div', { class: 'cfg-row extra' },

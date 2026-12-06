@@ -138,9 +138,10 @@ export function dayEditor(date, { onNavigate, compact = false } = {}) {
     return b;
   };
   const facts = h('section', { class: 'block facts' },
-    h('div', { class: 'toggles' }, toggle('Jour off', 'off'), toggle('🥐 Petit-déj', 'bf')),
-    field('Où j’étais', tagInput({ value: rec.loc, suggestions: () => store.tags('loc'), placeholder: 'Ville, lieu…', label: 'Où j’étais',
-      onChange: (v) => { rec.loc = v; save(); } })));
+    h('div', { class: 'toggles' }, toggle('Jour off', 'off'), toggle('🥐 Petit-déj', 'bf')));
+  const where = h('div', { class: 'field inline where' }, h('span', { class: 'flabel' }, 'Où j’étais'),
+    tagInput({ value: rec.loc, suggestions: () => store.tags('loc'), placeholder: 'Ville, lieu…', label: 'Où j’étais',
+      onChange: (v) => { rec.loc = v; save(); } }));
 
   // ---------- meals ----------
   const mealBlock = (title, key) => {
@@ -175,11 +176,11 @@ export function dayEditor(date, { onNavigate, compact = false } = {}) {
   // ---------- resolutions ----------
   const resBlock = cfg.resolutions.length ? h('section', { class: 'block res' },
     h('h3', {}, 'Résolutions'),
-    h('div', { class: 'res-grid' }, ...cfg.resolutions.map((r) => {
-      const b = h('button', { type: 'button', class: 'res-btn', 'aria-pressed': String(!!rec.res[r.id]), title: r.label, onclick: () => {
+    h('div', { class: 'res-grid', style: { gridTemplateColumns: `repeat(${cfg.resolutions.length}, minmax(0, 1fr))` } }, ...cfg.resolutions.map((r) => {
+      const b = h('button', { type: 'button', class: 'res-btn', 'aria-pressed': String(!!rec.res[r.id]), title: r.label, 'aria-label': r.label, onclick: () => {
         rec.res[r.id] = !rec.res[r.id]; if (!rec.res[r.id]) delete rec.res[r.id];
         b.setAttribute('aria-pressed', String(!!rec.res[r.id])); save();
-      } }, h('span', { class: 'emo' }, r.emoji), h('span', { class: 'rl' }, r.label));
+      } }, h('span', { class: 'emo' }, r.emoji));
       return b;
     }))) : null;
 
@@ -195,7 +196,7 @@ export function dayEditor(date, { onNavigate, compact = false } = {}) {
       return field(f.label, inp);
     }));
 
-  const root = h('div', { class: `day ${compact ? 'compact' : ''}` }, head, hoursSection,
+  const root = h('div', { class: `day ${compact ? 'compact' : ''}` }, head, where, hoursSection,
     h('div', { class: 'day-cols' },
       h('div', { class: 'col' }, facts, meals, extras),
       h('div', { class: 'col' }, journal, resBlock)));

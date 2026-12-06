@@ -1,6 +1,6 @@
 // Statistics for one year or all years.
 import { store, normTag } from './store.js';
-import { h, DAYS, MONTHS_SHORT, pad, parseISO } from './ui.js';
+import { h, DAYS, MONTHS_SHORT, pad, parseISO, iso, todayISO } from './ui.js';
 
 const fmtH = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toString().replace('.', ',');
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -261,9 +261,9 @@ export function renderStats(root, { scope }) {
       section('Où passent mes heures', catBars(A), 'Moyenne par jour renseigné.'),
       section('Ma journée type', typicalDay(A), 'Pour chaque heure, la part des jours passée à chaque activité.')),
     section('Mois par mois', monthly(A), 'Heures moyennes par jour ; une colonne pleine fait 24 h.'),
-    h('div', { class: 'two' },
-      section('Par jour de la semaine', weekday(A)),
-      section('Résolutions', resolutions(A), 'Part des jours renseignés où la case est cochée, puis mois par mois.')),
+    section('Par jour de la semaine', weekday(A)),
+    section('Travail', work(A), 'Jours travaillés : jours de semaine, moins les jours off, jusqu’à aujourd’hui.'),
+    section('Résolutions', resolutions(A), 'Part des jours renseignés où la case est cochée, puis mois par mois.'),
     h('div', { class: 'three' },
       section('Lieux', topList(A.loc, 8, ' j')),
       section('Plats', topList(A.dishes, 10, '×')),
@@ -271,6 +271,37 @@ export function renderStats(root, { scope }) {
     h('div', { class: 'two' },
       section('Repas', mealTypes(A)),
       section('Poids', weightChart(A)))));
+}
+
+/** Worked days = calendar days (up to today) minus weekends minus days off. */
+function work(A) {
+  const key = [...A.cindex.values()].find((c) => /travail/i.test(c.label))?.key;
+  if (!key) return h('p', { class: 'muted' }, 'Aucune activité dont le nom contient « travail ».');
+  const today = todayISO();
+  const total = A.byCat[key] || 0;
+  let worked = 0, onWorked = 0;
+  const byLoc = new Map();
+  for (const y of A.years) {
+    const map = Object.fromEntries(store.config(y).categories.map((c) => [c.id, normTag(c.label)]));
+    for (const d = new Date(y, 0, 1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) {
+      const date = iso(d);
+      if (date > today) break;
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      const rec = store.getDay(date);
+      if (rec?.off) continue;
+      worked++;
+      if (rec) onWorked += rec.h.filter((id) => id && map[id] === key).length;
+      for (const l of rec?.loc.length ? rec.loc : ['Lieu non renseigné']) byLoc.set(l, (byLoc.get(l) || 0) + 1);
+    }
+  }
+  return h('div', {},
+    h('div', { class: 'tiles' },
+      tile(`${total.toLocaleString('fr-FR')} h`, 'de travail au total'),
+      tile(`${fmtH(A.filledDays ? total / A.filledDays : 0)} h`, 'par jour renseigné'),
+      tile(worked, 'jours travaillés'),
+      tile(`${fmtH(worked ? onWorked / worked : 0)} h`, 'par jour travaillé')),
+    h('h3', { class: 'sub' }, 'Jours travaillés par lieu'),
+    topList(byLoc, 8, ' j'));
 }
 
 function tile(v, label) {
