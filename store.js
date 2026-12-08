@@ -286,6 +286,22 @@ class Store {
     return (this._tagCache.activity = { overall, slot });
   }
 
+  /** Days where a tag appears: [{date, where}] most recent first. `where` names the field for meals. */
+  tagDates(pool, label) {
+    const k = normTag(label);
+    const has = (arr) => arr.some((t) => normTag(t) === k);
+    const out = [];
+    for (const { date, rec } of this.days()) {
+      if (pool === 'loc' && has(rec.loc)) out.push({ date, where: '' });
+      if (pool === 'media' && has(rec.media)) out.push({ date, where: '' });
+      if (pool === 'meal') {
+        const w = [has(rec.lunch.tags) && 'Déjeuner', has(rec.dinner.tags) && 'Dîner'].filter(Boolean);
+        if (w.length) out.push({ date, where: w.join(' et ') });
+      }
+    }
+    return out.reverse();
+  }
+
   /** Rename (or merge) a tag everywhere it is used in a pool. */
   async renameTag(pool, from, to) {
     const k = normTag(from);

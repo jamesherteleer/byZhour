@@ -1,6 +1,6 @@
 // Settings: sync connection, per-year customisation, tag clean-up, export/import.
 import { store, normTag } from './store.js';
-import { h, toast, inkOn } from './ui.js';
+import { h, toast, inkOn, sheet, parseISO, DAYS, MONTHS } from './ui.js';
 import { exportCSV, exportJSON } from './export.js';
 
 const uid = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -161,9 +161,27 @@ function yearSection(year) {
 }
 
 // ---------- tags ----------
+// Tab, sort and filter survive re-renders (renaming a tag redraws the page) and page changes.
+const TAG_STATE_KEY = 'bth.tagAdmin';
+const tagState = (() => { try { return { pool: 'loc', sort: 'freq', q: '', ...JSON.parse(localStorage.getItem(TAG_STATE_KEY)) }; } catch { return { pool: 'loc', sort: 'freq', q: '' }; } })();
+const saveTagState = () => { try { localStorage.setItem(TAG_STATE_KEY, JSON.stringify(tagState)); } catch {} };
+
+function showTagDates(pool, t) {
+  const dates = store.tagDates(pool, t.label);
+  let s;
+  const list = h('div', { class: 'pick-list' }, ...dates.map(({ date, where }) => {
+    const d = parseISO(date);
+    return h('button', { type: 'button', class: 'pick date-pick', onclick: () => { s.close(); location.hash = `#/day/${date}`; } },
+      h('span', { class: 'pl' }, `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`),
+      where ? h('span', { class: 'used' }, where) : null);
+  }));
+  s = sheet(list, { title: `${t.label} : ${dates.length} jour${dates.length > 1 ? 's' : ''}` });
+}
+
 function tagSection() {
   const pools = { loc: 'Lieux', meal: 'Plats', media: 'Livres, films, séries' };
-  let pool = 'loc', q = '', sort = 'freq';
+  let { pool, q, sort } = tagState;
+  if (!pools[pool]) pool = 'loc';
   const list = h('div', { class: 'tag-admin' });
   const count = h('p', { class: 'used ta-count' });
   const render = () => {
@@ -179,7 +197,7 @@ function tagSection() {
         toast(`« ${t.label} » → « ${to} » (${n} mois mis à jour)`);
         render();
       });
-      return h('div', { class: 'ta-row' }, inp, h('span', { class: 'used' }, `${t.count}×`));
+      return h('div', { class: 'ta-row' }, inp, h('button', { type: 'button', class: 'ta-n', 'aria-label': `Voir les ${t.count} jours de ${t.label}`, onclick: () => showTagDates(pool, t) }, `${t.count}×`));
     }), ...(items.length ? [] : [h('p', { class: 'muted' }, 'Aucun tag.')]));
   };
   render();
@@ -187,11 +205,11 @@ function tagSection() {
     h('h2', {}, 'Ranger les tags'),
     h('p', { class: 'note' }, 'Renomme un tag pour corriger une faute ; lui donner le nom d’un tag existant fusionne les deux.'),
     h('div', { class: 'ta-tools' },
-      h('div', { class: 'seg' }, ...Object.entries(pools).map(([k, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === pool), onclick: (e) => { pool = k; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget))); render(); } }, l))),
-      h('input', { type: 'search', placeholder: 'Filtrer…', 'aria-label': 'Filtrer les tags', oninput: (e) => { q = e.target.value; render(); } }),
+      h('div', { class: 'seg' }, ...Object.entries(pools).map(([k, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === pool), onclick: (e) => { pool = k; tagState.pool = k; saveTagState(); e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget))); render(); } }, l))),
+      h('input', { type: 'search', placeholder: 'Filtrer…', 'aria-label': 'Filtrer les tags', value: q, oninput: (e) => { q = e.target.value; tagState.q = q; saveTagState(); render(); } }),
       h('div', { class: 'ta-sort' }, count,
         h('div', { class: 'seg' }, ...[['freq', 'Les plus utilisés'], ['az', 'A → Z']].map(([k, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === sort),
-          onclick: (e) => { sort = k; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget))); render(); } }, l))))),
+          onclick: (e) => { sort = k; tagState.sort = k; saveTagState(); e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget))); render(); } }, l))))),
     list);
 }
 

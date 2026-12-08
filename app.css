@@ -402,7 +402,10 @@ tr.blank .dbtn .dd { color: var(--muted); font-weight: 500; }
 .ta-sort { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ta-sort .seg { margin: 0; }
 .ta-count { margin: 0; }
-.ta-row { display: grid; grid-template-columns: 1fr 3.4em; gap: 8px; align-items: center; }
+.ta-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.ta-n { min-width: 3.4em; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
+  color: var(--ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.date-pick .used { font-size: 13px; }
 
 /* ---------- tooltip & toasts ---------- */
 .tip {
