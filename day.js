@@ -9,7 +9,11 @@ export function catMap(cfg) {
   return Object.fromEntries(cfg.categories.map((c) => [c.id, c]));
 }
 
-export function dayEditor(date, { onNavigate, compact = false } = {}) {
+// direction of the last day change (1 = next, -1 = previous), so the new day slides in from that side
+let slideDir = 0;
+
+export function dayEditor(date, { onNavigate: navigate, compact = false } = {}) {
+  const onNavigate = navigate && ((d) => { slideDir = d > date ? 1 : d < date ? -1 : 0; navigate(d); });
   const year = +date.slice(0, 4);
   const cfg = store.config(year);
   const cats = catMap(cfg);
@@ -194,10 +198,52 @@ export function dayEditor(date, { onNavigate, compact = false } = {}) {
       return field(f.label, inp);
     }));
 
-  const root = h('div', { class: `day ${compact ? 'compact' : ''}` }, head, where, hoursSection,
+  const root = h('div', { class: `day ${compact ? 'compact' : ''} ${slideDir > 0 ? 'from-next' : slideDir < 0 ? 'from-prev' : ''}` }, head, where, hoursSection,
     h('div', { class: 'day-cols' },
       h('div', { class: 'col' }, facts, meals, extras),
       h('div', { class: 'col' }, journal, resBlock)));
+  slideDir = 0;
+
+  // Swipe left / right on the day = next / previous day.
+  // Ignored when it starts on a field, a horizontally scrolling control, near the screen edges
+  // (system gestures), or while hours are being selected with a long press.
+  if (onNavigate) {
+    let sw = null;
+    const reset = () => {
+      root.style.transition = 'transform 0.2s, opacity 0.2s';
+      root.style.transform = ''; root.style.opacity = '';
+      setTimeout(() => { root.style.transition = ''; }, 220);
+    };
+    root.addEventListener('touchstart', (e) => {
+      sw = null;
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
+      if (e.target.closest('input, textarea, select, .seg, .suggest')) return;
+      sw = { x: t.clientX, y: t.clientY, dx: 0, axis: null };
+    }, { passive: true });
+    root.addEventListener('touchmove', (e) => {
+      if (!sw || sel) return;
+      const t = e.touches[0];
+      const dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+      if (!sw.axis && Math.hypot(dx, dy) > 10) sw.axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y';
+      if (sw.axis !== 'x') return;
+      e.preventDefault(); // horizontal: the page must not scroll
+      sw.dx = dx;
+      root.style.transform = `translateX(${dx * 0.5}px)`;
+      root.style.opacity = String(1 - Math.min(Math.abs(dx) / 700, 0.35));
+    }, { passive: false });
+    const end = () => {
+      if (!sw) return;
+      const { dx, axis } = sw;
+      sw = null;
+      if (axis === 'x' && Math.abs(dx) > 70) onNavigate(addDays(date, dx < 0 ? 1 : -1));
+      else if (axis === 'x') reset();
+    };
+    root.addEventListener('touchend', end);
+    root.addEventListener('touchcancel', () => { if (sw?.axis === 'x') reset(); sw = null; });
+  }
+
   root.flush = () => saveSoon.flush();
   root.hasContent = () => dayHasContent(rec);
   return root;

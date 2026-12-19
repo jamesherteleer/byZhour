@@ -426,3 +426,9 @@ tr.blank .dbtn .dd { color: var(--muted); font-weight: 500; }
 .block.extras .field { flex: 1 1 140px; min-width: 0; }
 .block.extras .field:first-child { flex: 0 0 130px; }
 .block.extras .unit { max-width: none; }
+
+/* new day slides in from the side it came from (swipe or arrows) */
+.day.from-next { animation: day-in-next 0.22s ease-out; }
+.day.from-prev { animation: day-in-prev 0.22s ease-out; }
+@keyframes day-in-next { from { transform: translateX(48px); opacity: 0; } }
+@keyframes day-in-prev { from { transform: translateX(-48px); opacity: 0; } }
