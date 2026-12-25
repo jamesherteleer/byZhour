@@ -132,6 +132,19 @@ export function tagInput({ value = [], suggestions, onChange, placeholder = 'Ajo
     const words = all.filter((s) => !s.key.startsWith(q) && s.key.split(/[\s/'’-]+/).some((w) => w.startsWith(q)));
     return [...starts, ...words].slice(0, 8);
   };
+  // A suggestion is chosen on pointerup (click as a fallback, e.g. keyboard). On iOS the field
+  // loses focus before the click: `picking` tells the blur handler not to turn the typed
+  // letters into a tag in the meantime.
+  let picking = null;
+  const choose = (label) => { picking = null; add(label); input.value = ''; renderList(); input.focus(); };
+  const option = (cls, label, ...content) => {
+    const b = h('button', { type: 'button', class: cls, role: 'option' }, ...content);
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); picking = label; });
+    b.addEventListener('pointerup', () => { if (picking === label) choose(label); });
+    b.addEventListener('pointercancel', () => { picking = null; });
+    b.addEventListener('click', () => { if (picking === label || picking === null) { if (list.hidden) return; choose(label); } });
+    return b;
+  };
   const renderList = () => {
     const m = matches();
     const q = input.value.trim();
@@ -139,11 +152,8 @@ export function tagInput({ value = [], suggestions, onChange, placeholder = 'Ajo
     const exact = m.some((s) => s.key === normTag(q));
     active = Math.min(active, m.length - 1);
     list.replaceChildren(...[
-      ...m.map((s, i) => h('button', { type: 'button', class: `sug ${i === active ? 'on' : ''}`, role: 'option',
-        onpointerdown: (e) => e.preventDefault(), onclick: () => { add(s.label); input.value = ''; renderList(); input.focus(); } },
-        h('span', {}, s.label), h('span', { class: 'n' }, s.count))),
-      exact ? null : h('button', { type: 'button', class: `sug new ${active === -1 ? 'on' : ''}`, onpointerdown: (e) => e.preventDefault(),
-        onclick: () => { add(q); input.value = ''; renderList(); input.focus(); } }, h('span', {}, `Créer « ${q} »`))].filter(Boolean));
+      ...m.map((s, i) => option(`sug ${i === active ? 'on' : ''}`, s.label, h('span', {}, s.label), h('span', { class: 'n' }, s.count))),
+      exact ? null : option(`sug new ${active === -1 ? 'on' : ''}`, q, h('span', {}, `Créer « ${q} »`))].filter(Boolean));
     list.hidden = false;
   };
   input.addEventListener('input', () => { active = -1; renderList(); });
@@ -159,10 +169,15 @@ export function tagInput({ value = [], suggestions, onChange, placeholder = 'Ajo
     } else if (e.key === 'Backspace' && !input.value && tags.length) { tags.pop(); renderChips(); commit(); }
     else if (e.key === 'Escape') { list.hidden = true; }
   });
-  input.addEventListener('blur', () => { if (input.value.trim()) { add(input.value); input.value = ''; } list.hidden = true; });
+  input.addEventListener('blur', () => setTimeout(() => {
+    if (picking !== null || document.activeElement === input) return; // a suggestion is being chosen, or focus came back
+    if (input.value.trim()) { add(input.value); input.value = ''; }
+    list.hidden = true;
+  }, 200));
   root.addEventListener('click', (e) => { if (e.target === root || e.target === chips) input.focus(); });
   renderChips();
   root.setValue = (v) => { tags = [...v]; renderChips(); };
+  root.commitText = () => { if (input.value.trim()) { add(input.value); input.value = ''; } list.hidden = true; }; // pending letters become a tag now
   return root;
 }
 

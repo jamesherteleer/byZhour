@@ -74,7 +74,7 @@ export function openHourPicker({ date, from, to = from, cfg, rec, onApply, onMea
       h('div', { class: 'actions end' },
         h('button', { type: 'button', class: 'btn ghost', onclick: () => s.close() }, 'Passer'),
         h('button', { type: 'button', class: 'btn primary', onclick: () => {
-          input.querySelector('input').blur(); // turns pending text into a tag
+          input.commitText(); // pending letters become a tag before saving
           onMeal(which, tags); s.close();
         } }, 'Enregistrer'))));
     setTimeout(() => input.querySelector('input').focus(), 60);

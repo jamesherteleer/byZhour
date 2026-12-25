@@ -432,3 +432,5 @@ tr.blank .dbtn .dd { color: var(--muted); font-weight: 500; }
 .day.from-prev { animation: day-in-prev 0.22s ease-out; }
 @keyframes day-in-next { from { transform: translateX(48px); opacity: 0; } }
 @keyframes day-in-prev { from { transform: translateX(-48px); opacity: 0; } }
+/* in the meal step the suggestions push the buttons down instead of covering them */
+.meal-step .suggest { position: static; flex-basis: 100%; box-shadow: none; margin: 2px -1px -1px; }
